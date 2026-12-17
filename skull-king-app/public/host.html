@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skull King - Mesa Principal (Host)</title>
+  <link rel="stylesheet" href="css/style.css?v=3.0">
+  <style>
+    .host-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border-gold);
+    }
+    .qr-box {
+      background: rgba(0, 0, 0, 0.4);
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border-gold);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+    .qr-img {
+      width: 200px;
+      height: 200px;
+      border-radius: 12px;
+      background: #fff;
+      padding: 8px;
+    }
+    .lobby-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 768px) {
+      .lobby-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .player-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 16px;
+    }
+    .player-card {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .player-card.active-turn {
+      border-color: var(--primary-gold);
+      box-shadow: 0 0 15px var(--primary-gold-glow);
+    }
+    .player-avatar {
+      font-size: 2.5rem;
+    }
+    .trick-table {
+      min-height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px dashed var(--border-gold);
+      margin: 20px 0;
+    }
+    .played-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+    .score-table th, .score-table td {
+      padding: 12px 16px;
+      text-align: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .score-table th {
+      color: var(--primary-gold);
+      font-family: 'Cinzel', serif;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header class="host-header">
+      <div>
+        <h1 style="color: var(--primary-gold); font-size: 1.8rem;">☠️👑 SKULL KING</h1>
+        <p style="color: var(--text-muted); font-size: 0.9rem;" id="ipDisplay">Conectando...</p>
+      </div>
+      <div id="roundBadge" style="font-family: 'Cinzel', serif; font-size: 1.3rem; color: var(--accent-cyan); display: none;">
+        Ronda <span id="currentRoundNum">1</span> / <span id="maxRoundsNum">10</span>
+      </div>
+    </header>
+
+    <!-- VIEW 1: LOBBY -->
+    <div id="viewLobby" class="glass-panel lobby-layout">
+      <div class="qr-box">
+        <h3>Escanea para Jugar</h3>
+        <img id="qrImage" class="qr-img" src="" alt="QR Code">
+        <p style="font-size: 0.85rem; color: var(--text-muted);">Abre la cámara de tu móvil para unirte</p>
+        <p style="font-size: 0.9rem; color: var(--primary-gold); margin-top: 6px; font-weight: 600;" id="clientUrlText"></p>
+      </div>
+
+      <div>
+        <h2>Jugadores Unidos (<span id="playerCount">0</span>)</h2>
+        <div id="lobbyPlayerGrid" class="player-grid" style="margin: 16px 0;"></div>
+
+        <div style="background: rgba(0,0,0,0.25); padding: 18px; border-radius: 14px; margin-bottom: 20px; border: 1px solid var(--border-gold);">
+          <h3 style="color: var(--primary-gold); margin-bottom: 10px;">⚙️ Opciones y Reglas Personalizadas</h3>
+
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+              <input type="checkbox" id="chkExpansions" checked style="width: 20px; height: 20px; accent-color: var(--primary-gold);">
+              <span>Incluir Expansión (Kraken, Ballena Blanca, Botín)</span>
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+              <input type="checkbox" id="chkBonus14s" checked style="width: 20px; height: 20px; accent-color: var(--primary-gold);">
+              <span>Bonificaciones por Cartas 14 (+20 pts Palo Negro, +10 Color)</span>
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+              <input type="checkbox" id="chkPirateAbilities" checked style="width: 20px; height: 20px; accent-color: var(--primary-gold);">
+              <span>Habilidades de Piratas (Sirena vence SK, Pirata captura Sirenas)</span>
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-top: 4px;">
+              <span>Número de Rondas:</span>
+              <input type="number" id="numMaxRounds" min="1" max="10" value="10"
+                     style="width: 70px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-gold); background: rgba(0,0,0,0.4); color: #fff; font-size: 1.1rem; text-align: center; font-weight: 700;">
+            </label>
+          </div>
+        </div>
+
+        <button id="btnStartGame" class="btn btn-gold" style="width: 100%; font-size: 1.2rem;">
+          ⚔️ ¡Iniciar Partida!
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 2: GAME BOARD (Bidding & Playing) -->
+    <div id="viewGameBoard" class="glass-panel" style="display: none;">
+      
+      <!-- Phase Banner -->
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <h2 id="phaseTitle" style="color: var(--primary-gold);">FASE DE APUESTAS</h2>
+        
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div id="ledSuitBadge" style="display: none; background: rgba(212, 175, 55, 0.2); border: 1px solid var(--primary-gold); padding: 6px 14px; border-radius: 20px; font-size: 0.9rem;">
+            Palo Arrastre: <strong id="ledSuitName" style="color: var(--primary-gold);"></strong>
+          </div>
+          <button id="btnCancelGame" class="btn btn-secondary" style="font-size: 0.85rem; padding: 8px 14px; background: rgba(220, 38, 38, 0.3); border-color: var(--accent-red);">
+            🚫 Cancelar Partida
+          </button>
+        </div>
+      </div>
+
+      <!-- Player Hand & Bid Summary Grid -->
+      <div id="boardPlayerGrid" class="player-grid" style="margin: 20px 0;"></div>
+
+      <!-- Central Trick Play Table -->
+      <div class="trick-table" id="trickContainer">
+        <p style="color: var(--text-muted);">Esperando que los jugadores tiren sus cartas...</p>
+      </div>
+    </div>
+
+    <!-- VIEW 3: ROUND / GAME RESULTS -->
+    <div id="viewRoundResult" class="glass-panel" style="display: none; text-align: center;">
+      <h2 style="color: var(--primary-gold);">Resultados de la Ronda <span id="resRoundNum">1</span></h2>
+      
+      <table class="score-table">
+        <thead>
+          <tr>
+            <th>Jugador</th>
+            <th>Apuesta</th>
+            <th>Bazas Ganadas</th>
+            <th>Puntos Ronda</th>
+            <th>Total Puntuación</th>
+          </tr>
+        </thead>
+        <tbody id="scoreTableBody"></tbody>
+      </table>
+
+      <div style="margin-top: 28px;">
+        <button id="btnNextRound" class="btn btn-gold" style="font-size: 1.1rem; padding: 14px 32px;">
+          ➡️ Comenzar Siguiente Ronda
+        </button>
+      </div>
+    </div>
+
+    <!-- Yo-Ho-Ho / RON, RON, RON Overlay Banner -->
+    <div id="overlayYoHoHo" style="display: none; position: fixed; inset: 0; background: rgba(5, 8, 15, 0.92); z-index: 1000; align-items: center; justify-content: center; flex-direction: column; gap: 20px;">
+      <h1 id="yoHoHoText" class="pirate-font" style="font-size: 4rem; color: var(--primary-gold-bright); text-shadow: 0 0 30px var(--primary-gold-glow);">
+        ¡RON...!
+      </h1>
+      <p style="color: var(--text-muted); font-size: 1.2rem;">Revelando apuestas simultáneas de todos los piratas 🍹🏴‍☠️</p>
+    </div>
+
+  </div>
+
+  <script src="renderCards.js?v=3.2"></script>
+  <script src="js/host.js?v=3.2"></script>
+</body>
+</html>

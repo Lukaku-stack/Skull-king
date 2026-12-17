@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Skull King - Jugador</title>
+  <link rel="stylesheet" href="css/style.css?v=3.0">
+  <style>
+    .avatar-selector {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 16px 0;
+      max-height: 180px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+    .avatar-btn {
+      font-size: 1.8rem;
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.08);
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .avatar-btn.selected {
+      border-color: var(--primary-gold);
+      background: rgba(245, 194, 80, 0.25);
+      transform: scale(1.15);
+      box-shadow: 0 0 12px var(--primary-gold-glow);
+    }
+    .hand-container {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 16px 8px;
+      width: 100%;
+      scroll-snap-type: x mandatory;
+      justify-content: flex-start;
+      border-radius: 12px;
+      background: rgba(0,0,0,0.25);
+    }
+    .bid-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+      width: 100%;
+    }
+    .bid-btn {
+      font-family: 'Cinzel', serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border: 2px solid rgba(255,255,255,0.2);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .bid-btn.selected {
+      background: var(--primary-gold);
+      color: #000;
+      border-color: var(--primary-gold);
+      box-shadow: 0 0 15px var(--primary-gold-glow);
+      transform: scale(1.05);
+    }
+    .status-banner {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .banner-my-turn {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #fff;
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+    }
+    .banner-wait {
+      background: rgba(255,255,255,0.08);
+      color: var(--text-muted);
+    }
+
+    /* Modal Inspection Styling */
+    .card-modal-content {
+      background: var(--bg-card);
+      border: 2px solid var(--primary-gold);
+      border-radius: 20px;
+      padding: 22px 18px;
+      max-width: 380px;
+      width: 90%;
+      max-height: 92vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 0 35px rgba(0,0,0,0.8);
+      text-align: center;
+    }
+    .card-large-view {
+      transform: scale(1.4);
+      margin: 20px 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container" style="max-width: 500px; padding: 12px;">
+
+    <!-- SCREEN 1: REGISTRATION -->
+    <div id="screenRegister" class="glass-panel pop-in" style="margin-top: 30px;">
+      <h2 style="color: var(--primary-gold); text-align: center;">¡Únete a la Caza! 🏴‍☠️</h2>
+      <p style="text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">
+        Ingresa tu apodo para conectarte al Host
+      </p>
+
+      <div style="margin-bottom: 16px;">
+        <label style="font-weight: 600; font-size: 0.9rem;">Tu Nombre de Pirata:</label>
+        <input type="text" id="inputName" placeholder="Ej. Barbanegra" maxlength="15"
+               style="width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border-gold); background: rgba(0,0,0,0.4); color: #fff; font-size: 1.1rem; margin-top: 6px;">
+      </div>
+
+      <div>
+        <label style="font-weight: 600; font-size: 0.9rem;">Elige tu Avatar (24 Iconos):</label>
+        <div class="avatar-selector" id="avatarList">
+          <button class="avatar-btn selected" data-avatar="🏴‍☠️">🏴‍☠️</button>
+          <button class="avatar-btn" data-avatar="🦜">🦜</button>
+          <button class="avatar-btn" data-avatar="⚔️">⚔️</button>
+          <button class="avatar-btn" data-avatar="👑">👑</button>
+          <button class="avatar-btn" data-avatar="🔮">🔮</button>
+          <button class="avatar-btn" data-avatar="💎">💎</button>
+          <button class="avatar-btn" data-avatar="🐯">🐯</button>
+          <button class="avatar-btn" data-avatar="🧜‍♀️">🧜‍♀️</button>
+          <button class="avatar-btn" data-avatar="⚓">⚓</button>
+          <button class="avatar-btn" data-avatar="💣">💣</button>
+          <button class="avatar-btn" data-avatar="🦈">🦈</button>
+          <button class="avatar-btn" data-avatar="🐙">🐙</button>
+          <button class="avatar-btn" data-avatar="🗺️">🗺️</button>
+          <button class="avatar-btn" data-avatar="🍻">🍻</button>
+          <button class="avatar-btn" data-avatar="⛵">⛵</button>
+          <button class="avatar-btn" data-avatar="📜">📜</button>
+          <button class="avatar-btn" data-avatar="🪙">🪙</button>
+          <button class="avatar-btn" data-avatar="🗝️">🗝️</button>
+          <button class="avatar-btn" data-avatar="☠️">☠️</button>
+          <button class="avatar-btn" data-avatar="🗡️">🗡️</button>
+          <button class="avatar-btn" data-avatar="🌊">🌊</button>
+          <button class="avatar-btn" data-avatar="🧭">🧭</button>
+          <button class="avatar-btn" data-avatar="🐉">🐉</button>
+          <button class="avatar-btn" data-avatar="💥">💥</button>
+        </div>
+      </div>
+
+      <button id="btnJoin" class="btn btn-gold" style="width: 100%; margin-top: 16px; font-size: 1.1rem;">
+         Entrar al Juego
+      </button>
+    </div>
+
+    <!-- SCREEN 2: LOBBY WAIT -->
+    <div id="screenLobbyWait" class="glass-panel" style="display: none; text-align: center; margin-top: 60px;">
+      <div style="font-size: 3.5rem; margin-bottom: 10px;">⚓</div>
+      <h2 style="color: var(--primary-gold);">¡Estás Conectado!</h2>
+      <p style="color: var(--text-muted); margin-top: 8px;">
+        Esperando que el Host inicie la partida en la pantalla principal...
+      </p>
+    </div>
+
+    <!-- SCREEN 3: BIDDING -->
+    <div id="screenBidding" class="glass-panel" style="display: none; padding: 14px;">
+      <h2 style="color: var(--primary-gold); text-align: center;">¿Cuántas bazas vas a ganar?</h2>
+      <p style="text-align: center; color: var(--text-muted); font-size: 0.9rem;">
+        Ronda <span id="bidRoundNum">1</span> (Elige entre 0 y <span id="maxBidNum">1</span>)
+      </p>
+
+      <!-- Private Cards View during Bidding -->
+      <div style="margin-top: 12px;">
+        <span style="font-size: 0.85rem; color: var(--primary-gold); font-weight: 600;">Toca una carta para inspeccionarla:</span>
+        <div id="biddingHandContainer" class="hand-container" style="margin-top: 6px;"></div>
+      </div>
+
+      <div id="bidBtnGrid" class="bid-btn-grid"></div>
+
+      <button id="btnSubmitBid" class="btn btn-gold btn-disabled" style="width: 100%; font-size: 1.2rem;">
+        🔒 Confirmar Apuesta (¡RON, RON, RON!)
+      </button>
+    </div>
+
+    <!-- SCREEN 4: PLAYING HAND -->
+    <div id="screenPlaying" class="glass-panel" style="display: none; padding: 12px;">
+      
+      <!-- Status Banner -->
+      <div id="turnStatusBanner" class="status-banner banner-wait">
+        Cargando estado...
+      </div>
+
+      <!-- Private Hand Header -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <span style="font-weight: 700; color: var(--primary-gold);">Tu Mano de Cartas</span>
+        <span style="font-size: 0.85rem; color: var(--text-muted);">
+          Mi Apuesta: <strong id="myBidVal" style="color: #fff;">-</strong> | Ganadas: <strong id="myWonVal" style="color: #fff;">0</strong>
+        </span>
+      </div>
+
+      <!-- Hand Scroll Container -->
+      <div id="handContainer" class="hand-container"></div>
+
+      <!-- Play Action Controls -->
+      <div id="actionControls" style="margin-top: 16px; text-align: center;">
+        <p id="selectedCardName" style="font-size: 0.9rem; color: var(--primary-gold); min-height: 20px; font-weight: 600; margin-bottom: 8px;">
+          Toca una carta para ver detalles o jugarla
+        </p>
+
+        <!-- Tigress choice buttons (if Tigress selected) -->
+        <div id="tigressChoiceBox" style="display: none; justify-content: center; gap: 12px; margin-bottom: 12px;">
+          <button id="btnTigressEscape" class="btn btn-secondary" style="padding: 8px 16px;">🏳️ Escapar</button>
+          <button id="btnTigressPirate" class="btn btn-secondary" style="padding: 8px 16px;">🏴‍☠️ Pirata</button>
+        </div>
+
+        <button id="btnPlayCard" class="btn btn-gold btn-disabled" style="width: 100%; font-size: 1.2rem;">
+          ⚔️ Jugar esta Carta
+        </button>
+      </div>
+    </div>
+
+    <!-- MODAL: CARD ARTWORK & RULE INSPECTION -->
+    <div id="modalCardDetail" class="overlay-full" style="display: none;">
+      <div class="card-modal-content pop-in">
+        <h3 id="modalCardTitle" style="color: var(--primary-gold); font-size: 1.3rem;">Detalle de Carta</h3>
+        
+        <div id="modalCardVisual" class="card-large-view"></div>
+
+        <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);">
+          <p id="modalCardDesc" style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;"></p>
+        </div>
+
+        <!-- Tigress choice inside modal if Tigress -->
+        <div id="modalTigressChoiceBox" style="display: none; justify-content: center; gap: 10px; width: 100%;">
+          <button id="btnModalTigressEscape" type="button" class="btn btn-secondary" style="flex: 1; padding: 10px; font-size: 0.9rem;">🏳️ Escape</button>
+          <button id="btnModalTigressPirate" type="button" class="btn btn-secondary" style="flex: 1; padding: 10px; font-size: 0.9rem;">🏴‍☠️ Pirata</button>
+        </div>
+
+        <div style="display: flex; gap: 12px; width: 100%; justify-content: center;">
+          <button id="btnModalPlay" class="btn btn-gold" style="display: none; flex: 1;">⚔️ Jugar Carta</button>
+          <button id="btnModalClose" class="btn btn-secondary" style="flex: 1;">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="renderCards.js?v=3.2"></script>
+  <script src="js/client.js?v=3.2"></script>
+</body>
+</html>

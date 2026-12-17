@@ -1,0 +1,10 @@
+**/build/
+**/.gradle/
+**/local.properties
+**/__pycache__/
+**/node_modules/
+**/venv/
+**/.venv/
+**/img/cards/
+*.apk
+*.zip
