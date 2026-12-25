@@ -2,7 +2,7 @@ let ws;
 let myPlayerId = null;
 let myUserId = localStorage.getItem("sk_user_id") || null;
 let savedName = localStorage.getItem("sk_player_name") || "";
-let selectedAvatar = "🏴‍☠️";
+let selectedAvatar = localStorage.getItem("sk_avatar") || "🏴‍☠️";
 
 let currentGameState = null;
 let selectedCard = null;
@@ -120,11 +120,18 @@ function handleWsMessage(event) {
     } else if (msg.type === "KICKED") {
       myPlayerId = null;
       myUserId = null;
+      lastKnownHand = [];
       localStorage.removeItem("sk_user_id");
       showScreen("screenRegister");
       alert("🚫 Has sido expulsado de la sala por el Host.");
+    } else if (msg.type === "JOIN_ERROR") {
+      myPlayerId = null;
+      showScreen("screenRegister");
+      if (!msg.silent) alert("⚠️ " + msg.message);
+    } else if (msg.type === "NOTICE") {
+      showToast(msg.message);
     } else if (msg.type === "ERROR") {
-      alert("⚠️ Error: " + msg.message);
+      showToast("⚠️ " + msg.message);
     }
   } catch (e) {
     console.error("Error procesando mensaje WS:", e);
@@ -140,6 +147,7 @@ function joinGame() {
 
   savedName = nameInput;
   localStorage.setItem("sk_player_name", savedName);
+  localStorage.setItem("sk_avatar", selectedAvatar);
 
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({
@@ -156,8 +164,43 @@ function joinGame() {
   }
 }
 
+function showToast(text) {
+  let t = document.getElementById("skToast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "skToast";
+    t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90%;background:rgba(15,23,42,0.96);border:1px solid var(--primary-gold);color:#fff;padding:12px 18px;border-radius:12px;z-index:2000;font-weight:600;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,0.6);";
+    document.body.appendChild(t);
+  }
+  t.textContent = text;
+  t.style.display = "block";
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.display = "none"; }, 3500);
+}
+
+function updateWaitScreen(state, me) {
+  const title = document.querySelector("#screenLobbyWait h2");
+  const text = document.querySelector("#screenLobbyWait p");
+  if (state.state === "LOBBY") {
+    title.textContent = "¡Estás Conectado!";
+    text.textContent = "Esperando que el Host inicie la partida en la pantalla principal...";
+    return;
+  }
+  const last = state.round_history && state.round_history[state.round_history.length - 1];
+  const mine = last && last.results ? (last.results[me.pid] || last.results[me.id]) : null;
+  const ranking = state.players.slice().sort((a, b) => b.score - a.score);
+  const pos = ranking.findIndex(p => p.id === me.id) + 1;
+  if (state.state === "GAME_OVER") {
+    title.textContent = pos === 1 ? "🏆 ¡HAS GANADO!" : `Partida terminada (puesto ${pos}º)`;
+  } else {
+    title.textContent = `Resultados de la Ronda ${state.current_round}`;
+  }
+  const breakdown = mine ? mine.breakdown : "";
+  text.textContent = `${breakdown}  Puntos totales: ${me.score} (puesto ${pos}º de ${ranking.length}). Mira la pantalla del Host para el marcador completo.`;
+}
+
 function renderClientState(state) {
-  const me = state.players.find(p => p.id === myPlayerId || (myUserId && p.user_id === myUserId));
+  const me = state.players.find(p => (state.my_id && p.id === state.my_id) || p.id === myPlayerId || (myUserId && p.user_id && p.user_id === myUserId));
 
   if (!me) {
     showScreen("screenRegister");
@@ -179,6 +222,7 @@ function renderClientState(state) {
   if (state.state === "LOBBY") {
     lastKnownHand = [];
     showScreen("screenLobbyWait");
+    updateWaitScreen(state, me);
   } else if (state.state === "BIDDING") {
     showScreen("screenBidding");
     renderBiddingScreen(state, me);
@@ -187,8 +231,7 @@ function renderClientState(state) {
     renderPlayingScreen(state, me);
   } else if (state.state === "ROUND_RESULT" || state.state === "GAME_OVER") {
     showScreen("screenLobbyWait");
-    document.querySelector("#screenLobbyWait h2").textContent = "Resultados de la Ronda";
-    document.querySelector("#screenLobbyWait p").textContent = "Mira la pantalla del Host para ver las puntuaciones finales.";
+    updateWaitScreen(state, me);
   }
 }
 
@@ -284,9 +327,27 @@ function renderPlayingScreen(state, me) {
       const cardEl = createCardHTMLElement(card, {
         onClick: (c) => selectCardToPlay(c, cardEl, state, me)
       });
+      if (isMyTurn && state.state === "PLAYING" && !isCardPlayable(card, handToRender, state.led_suit)) {
+        cardEl.style.opacity = "0.38";
+        cardEl.style.filter = "grayscale(0.7)";
+      }
       handContainer.appendChild(cardEl);
     });
   }
+
+  const sel = document.getElementById("selectedCardName");
+  if (sel) sel.textContent = "Toca una carta para ver detalles o jugarla";
+  const btnPlayReset = document.getElementById("btnPlayCard");
+  btnPlayReset.className = "btn btn-gold btn-disabled";
+  btnPlayReset.onclick = null;
+}
+
+function isCardPlayable(card, hand, ledSuit) {
+  if (!ledSuit) return true;
+  if (String(card.type).toUpperCase() !== "SUIT" && String(card.type).toUpperCase() !== "NUMBER") return true;
+  if (card.suit === ledSuit) return true;
+  const hasLed = (hand || []).some(c => (String(c.type).toUpperCase() === "SUIT" || String(c.type).toUpperCase() === "NUMBER") && c.suit === ledSuit);
+  return !hasLed;
 }
 
 function selectCardToPlay(card, cardEl, state, me) {
@@ -295,36 +356,22 @@ function selectCardToPlay(card, cardEl, state, me) {
   cardEl.classList.add("selected-card");
 
   document.getElementById("selectedCardName").textContent = `Seleccionada: ${card.name}`;
+  document.getElementById("tigressChoiceBox").style.display = "none";
 
-  const tigressBox = document.getElementById("tigressChoiceBox");
-  let tigressChoice = null;
-
-  if (card.type === "tigress") {
-    tigressBox.style.display = "flex";
-    document.getElementById("btnTigressEscape").onclick = () => { tigressChoice = "escape"; highlightTigressBtn("escape"); };
-    document.getElementById("btnTigressPirate").onclick = () => { tigressChoice = "pirate"; highlightTigressBtn("pirate"); };
-  } else {
-    tigressBox.style.display = "none";
-  }
+  const isMyTurn = state.current_turn_id === me.id && state.state === "PLAYING";
+  const hand = me.hand || [];
+  const playable = isMyTurn && isCardPlayable(card, hand, state.led_suit);
 
   const btnPlay = document.getElementById("btnPlayCard");
-  const isMyTurn = state.current_turn_id === me.id && state.state === "PLAYING";
-
-  if (isMyTurn) {
+  if (playable) {
     btnPlay.className = "btn btn-gold pop-in";
-    btnPlay.onclick = () => {
-      if (card.type === "tigress" && !tigressChoice) {
-        alert("Elige si usar la Tigresa como Pirata o como Escape.");
-        return;
-      }
-      playCardAction(card.id, tigressChoice);
-    };
+    btnPlay.onclick = () => openCardDetailModal(card, true, null);
   } else {
     btnPlay.className = "btn btn-gold btn-disabled";
     btnPlay.onclick = null;
   }
 
-  openCardDetailModal(card, isMyTurn, tigressChoice);
+  openCardDetailModal(card, playable, null, isMyTurn && !playable ? "No puedes jugar esta carta: debes asistir al palo de arrastre." : null);
 }
 
 function highlightTigressBtn(choice) {
@@ -352,11 +399,12 @@ function playCardAction(cardId, tigressChoice) {
   }
 }
 
-function openCardDetailModal(card, canPlayNow = false, tigressChoice = null) {
+function openCardDetailModal(card, canPlayNow = false, tigressChoice = null, warning = null) {
   const modal = document.getElementById("modalCardDetail");
   if (!modal) return;
   document.getElementById("modalCardTitle").textContent = card.name || "Carta";
-  document.getElementById("modalCardDesc").textContent = getCardDescription(card.type, card.suit);
+  document.getElementById("modalCardDesc").textContent = getCardDescription(card.type, card.suit) + (warning ? "\n\n⚠️ " + warning : "");
+  document.getElementById("modalCardDesc").style.whiteSpace = "pre-line";
 
   const visualBox = document.getElementById("modalCardVisual");
   visualBox.innerHTML = "";
